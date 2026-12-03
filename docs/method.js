@@ -2,13 +2,22 @@
 
 (() => {
   const centers = {pen: [95, 66], tape1: [289, 70], orange: [131, 185], tape2: [319, 182]};
+  const clouds = {
+    pen: [[-24,-23],[-16,-18],[-10,-7],[-3,-5],[4,6],[11,9],[17,19],[23,22]],
+    tape1: [[-4,-22],[2,-17],[-6,-9],[4,-4],[-2,2],[5,9],[0,15],[3,21]],
+    orange: [[-15,6],[-12,-4],[-6,-13],[2,-15],[10,-6],[14,5],[6,8],[-3,4]],
+    tape2: [[-23,24],[-17,15],[-10,12],[-4,2],[4,-6],[10,-8],[16,-18],[24,-22]]
+  };
+  let automatic = true;
+  const playback = ["method-auto","method-step","method-next"].map($);
   const palette = Object.values(colors);
   const length = 6;
+  const scatterPrior = 12000;
   let experts = [], points = [], mean, chosen, candidate, expand;
   let collection, batch, phase, timer, visible = false, running;
-  const controls = robot.map((task, i) => {
+  const controls = taskIds.map((taskId, i) => {
     const button = document.createElement("button");
-    button.textContent = `C${i + 1} · ${label(task)}`;
+    button.textContent = `C${i + 1} · ${taskId}`;
     button.title = instructions[i];
     button.onclick = () => start(i);
     $("method-collections").append(button);
@@ -21,6 +30,7 @@
     batch = 1;
     phase = 0;
     running = true;
+    playback.forEach(button => button.disabled = false);
     controls.forEach((button, j) => {
       button.setAttribute("aria-pressed", i === j);
       button.disabled = true;
@@ -30,12 +40,10 @@
 
   function generate() {
     const [x, y] = centers[robot[collection]];
-    points = range(8).map(j => {
-      const angle = j * Math.PI / 4 + batch * .7;
-      const width = batch === 1 ? 9 : 21;
-      return [x + 4 * Math.sin(batch + collection) + width * Math.cos(angle),
-        y + 3 * Math.cos(batch - collection) + 9 * Math.sin(angle)];
-    });
+    points = clouds[robot[collection]].map(([dx, dy], j) => [
+      x + dx + 2 * Math.sin(batch + collection) + 1.6 * Math.cos(batch + j),
+      y + dy + 2 * Math.cos(batch - collection) + 1.6 * Math.sin(batch - j)
+    ]);
     mean = [0, 1].map(d => avg(points.map(p => p[d])));
   }
 
@@ -50,37 +58,53 @@
 
   function update() {
     chosen = expand ? experts.length : candidate;
-    if (expand) experts.push({mu: [0,0], scatter: [3000,3000], n: 0});
+    if (expand) experts.push({mu: [0,0], scatter: [scatterPrior, scatterPrior], plotCrossScatter: 0, n: 0});
     const e = experts[chosen];
     for (const p of points) {
+      const deltaX = p[0] - e.mu[0];
       e.n++;
       p.forEach((v,d) => {
         const delta = v - e.mu[d];
         e.mu[d] += delta / e.n;
         e.scatter[d] += delta * (v - e.mu[d]);
       });
+      e.plotCrossScatter += deltaX * (p[1] - e.mu[1]);
     }
   }
 
   function draw() {
     $("kernel-space").innerHTML = experts.map((e,i) => {
-      const [rx,ry] = e.scatter.map(s => 2 * Math.sqrt(s/e.n));
+      // Show the isotropic initialization prior until the next update.
+      const [xx, yy] = e.n === 8 ? [scatterPrior, scatterPrior] : e.scatter;
+      const xy = e.n === 8 ? 0 : e.plotCrossScatter;
+      const mid = (xx + yy) / 2;
+      const offset = Math.hypot((xx - yy) / 2, xy);
+      const rx = 2 * Math.sqrt((mid + offset) / e.n);
+      const ry = 2 * Math.sqrt((mid - offset) / e.n);
+      const angle = Math.atan2(2 * xy, xx - yy) * 90 / Math.PI;
       const color = palette[i % palette.length];
-      return `<ellipse cx="${e.mu[0]}" cy="${e.mu[1]}" rx="${rx}" ry="${ry}" fill="${color}" fill-opacity=".12" stroke="${color}" stroke-width="2"/><text x="${e.mu[0]+rx+3}" y="${e.mu[1]}" fill="${color}" font-size="13">E${i+1}</text>`;
+      const highlighted = phase === 2 && i === candidate;
+      return `<ellipse cx="${e.mu[0]}" cy="${e.mu[1]}" rx="${rx}" ry="${ry}" transform="rotate(${angle} ${e.mu.join(" ")})" fill="${color}" fill-opacity="${highlighted ? .28 : .12}" stroke="${color}" stroke-width="${highlighted ? 5 : 2}"/><text x="${e.mu[0]+rx+3}" y="${e.mu[1]}" fill="${color}" font-size="13" font-weight="${highlighted ? 700 : 400}">E${i+1}</text>`;
     }).join("") + points.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#263445"/>`).join("") +
-      (phase >= 2 ? `<path transform="translate(${mean.join(" ")})" d="M0 -6L6 0L0 6L-6 0Z" fill="white" stroke="#a61955" stroke-width="2"/>` : "");
-    $("expert-list").innerHTML = experts.length ? experts.map((e,i) =>
-      `<span class="${i === chosen ? "selected" : ""}" style="--expert:${palette[i % palette.length]}">E${i+1}</span>`).join("") : "Expert pool is empty";
+      (running && phase >= 2 ? `<path transform="translate(${mean.join(" ")})" d="M0 -6L6 0L0 6L-6 0Z" fill="white" stroke="#a61955" stroke-width="2"/>` : "");
+    $("pool-members").innerHTML = experts.length ? experts.map((e,i) => {
+      const x = 326 + (i - (experts.length - 1)/2) * 33;
+      return `<g><circle cx="${x}" cy="272" r="13" fill="${palette[i % palette.length]}" opacity="${i === chosen ? 1 : .18}"/><text x="${x}" y="276" style="fill:${i === chosen ? "white" : "var(--ink)"}">E${i+1}</text></g>`;
+    }).join("") : '<text x="326" y="277">Empty</text>';
   }
 
   function schedule() {
     clearTimeout(timer);
-    if (visible && running) timer = setTimeout(advance, phase === 3 ? 1050 : 780);
+    if (visible && running && automatic) timer = setTimeout(advance, phase === 3 ? 1050 : 780);
   }
   function advance() {
     if (++phase === 4) {
       if (batch === length) {
         running = false;
+        chosen = -1;
+        points = [];
+        renderFlow();
+        playback.forEach(button => button.disabled = true);
         controls.forEach(b => b.disabled = false);
         $("route-step").textContent = `C${collection+1} complete`;
         $("route-detail").textContent = "Choose a collection above to continue with the current expert pool.";
@@ -116,12 +140,34 @@
     $("batch-track").innerHTML = range(length).map(i => `<span class="${i < batch ? "fed" : ""}"></span>`).join("");
     $("route-step").textContent = title;
     $("route-detail").textContent = detail;
+    renderFlow();
+    schedule();
+  }
+  function renderFlow() {
+    $("flow-lora-label").classList.toggle("active", phase === 3);
+    $("flow-lora-arrow").classList.toggle("active", phase === 3);
+    $("flow-input-label").classList.toggle("active", phase === 0);
+    $("flow-input-arrow").classList.toggle("active", phase === 0);
+    $("flow-embedding-label").classList.toggle("active", phase === 1);
+    $("flow-selection-label").classList.toggle("active", phase === 2);
     ["vlm","router","pool","action"].forEach((id,i) =>
       $("flow-"+id).classList.toggle("active", [phase <= 1,phase === 2,phase === 3,phase === 3][i]));
     draw();
+  }
+  function setAuto(value) {
+    automatic = value;
+    $("method-auto").setAttribute("aria-pressed", value);
     schedule();
   }
-  $("method-reset").onclick = () => { experts = []; start(0); };
+  $("method-auto").onclick = () => setAuto(!automatic);
+  $("method-step").onclick = () => { setAuto(false); advance(); };
+  $("method-next").onclick = () => {
+    setAuto(false);
+    if (phase === 3) advance();
+    while (running && phase < 3) advance();
+    if (running && batch === length) advance();
+  };
+  $("method-reset").onclick = () => { experts = []; setAuto(true); start(0); };
   start(0);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;

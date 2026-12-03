@@ -14,20 +14,13 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="data.js"></script>
     <script defer src="page.js"></script>
-    <script defer src="method.js"></script>
+    <script defer src="method.js?v=collection-selector"></script>
   </head>
   <body>
     <header>
       <nav>
-        <a class="brand" href="#top"
-          ><svg viewBox="0 0 40 32" aria-hidden="true">
-            <path d="M4 16H15L28 5H36M15 16L28 27H36M15 16H36" />
-            <circle cx="4" cy="16" r="3" />
-            <circle cx="36" cy="5" r="3" />
-            <circle cx="36" cy="16" r="3" />
-            <circle cx="36" cy="27" r="3" /></svg
-          >PONIX</a
-        ><a href="#setup">Setup</a><a href="#method">Method</a
+        <a class="brand" href="#top">PONIX</a>
+        <a href="#setup">Setup</a><a href="#method">Method</a
         ><a href="#results">Results</a><a href="#appendix">Appendix</a
         ><a href="#cite">Cite</a>
       </nav>
@@ -49,8 +42,8 @@
             of Artificial Intelligence
           </div>
           <div class="row">
-            <a class="pill" href="https://arxiv.org/abs/2612.01467">arXiv ↗</a>
-            <a class="pill" href="https://github.com/bigmbigk/ponix">Code ↗</a>
+            <a class="pill" href="https://arxiv.org/abs/2612.01467" target="_blank" rel="noopener">arXiv ↗</a>
+            <a class="pill" href="https://github.com/bigmbigk/ponix" target="_blank" rel="noopener">Code ↗</a>
           </div>
         </div>
       </section>
@@ -92,13 +85,14 @@
             </p>
             <div
               id="collection-scroller"
+              class="collection-scroller"
               role="region"
               aria-label="Collections in chronological order"
               tabindex="0"
             >
               <div class="collection-track">
                 <div
-                  id="relationships"
+                  class="collection-relationships"
                   aria-label="Collection relationships"
                 ></div>
                 <div id="collections"></div>
@@ -142,28 +136,42 @@
       <section id="method">
         <div class="kicker">02 / The method</div>
         <h2>PONIX</h2>
+        <p class="lead">PONIX (Pseudo-task-free ONline Inferred eXperts) is a simple, exemplar-free method that routes
+        inputs to experts using a pretrained VLA's multimodal representations and online statistics.
+        Variance aware similarity selects an expert, while a unanimous expansion criterion exploits batch homogeneity
+        to determine when to expand. PONIX requires neither task identities nor task-boundary signals.</p>
         <p class="lead">Click a collection to feed its mini-batches through PONIX. After the last batch, choose another collection to see which expert the router selects.</p>
-        <div id="method-collections" class="row" aria-label="Real-robot collections"></div>
+        <div class="collection-scroller" role="region" aria-label="Choose a real-robot collection" tabindex="0">
+          <div class="collection-track">
+            <div class="collection-relationships" aria-label="Collection relationships"></div>
+            <div id="method-collections"></div>
+          </div>
+        </div>
+        <div class="row method-controls" role="group" aria-label="Method playback">
+          <button id="method-reset">Reset</button>
+          <button id="method-auto" title="Toggle automatic playback" aria-label="Automatic playback" aria-pressed="true">▶</button>
+          <button id="method-step" title="Advance one step" aria-label="Advance one step">→</button>
+          <button id="method-next" title="Advance one mini-batch" aria-label="Advance one mini-batch">⇥</button>
+        </div>
         <div class="method-board">
           <div>
-            <div class="method-toolbar"><b id="method-batch"></b><button id="method-reset">Reset</button></div>
+            <b id="method-batch"></b>
             <div id="batch-track" aria-hidden="true"></div>
-            <svg class="method-flow" viewBox="0 0 420 320" role="img" aria-label="The frozen VLM feeds action conditioning features to the frozen action module and embeddings to the router. The router selects an expert whose LoRA attaches to the action module.">
-              <defs><marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10" fill="#647184"/></marker></defs>
-              <rect class="vla-frame" x="5" y="24" width="191" height="283" rx="12"/>
-              <g class="flow-links"><path d="M100 62v36"/><path d="M100 140v87"/><path d="M170 119h72"/><path d="M326 140v87"/><path d="M247 248h-63"/><path d="M100 269v18"/></g>
-              <g class="flow-label"><text x="100" y="54">Mini-batch Bₜ</text><text x="26" y="19">VLA</text><text x="100" y="175">Action conditioning</text><text x="100" y="193">features</text><text x="210" y="109">Zₜ</text><text x="328" y="180">Select expert</text><text x="213" y="237">LoRA</text><text x="100" y="302">Action chunk</text></g>
+            <svg class="method-flow" viewBox="0 30 420 300" role="img" aria-label="The frozen VLM feeds action conditioning features to the frozen action module and embeddings to the router. The router selects an expert whose LoRA attaches to the action module.">
+              <defs><marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10" fill="#647184"/></marker><marker id="flow-arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10" fill="var(--accent)"/></marker></defs>
+              <rect class="vla-frame" x="5" y="81" width="191" height="205" rx="12"/>
+              <g class="flow-links"><path id="flow-input-arrow" d="M100 62v36"/><path d="M100 140v18 M100 201v26"/><path d="M170 119h72"/><path d="M326 140v23 M326 188v39"/><path id="flow-lora-arrow" d="M247 248h-63"/><path d="M100 269v36"/></g>
+              <g class="flow-label"><text id="flow-input-label" x="100" y="54">Mini-batch Bₜ</text><text x="26" y="75">VLA</text><text x="100" y="175">Action conditioning</text><text x="100" y="193">features</text><text id="flow-embedding-label" x="210" y="109">Zₜ</text><text id="flow-selection-label" x="326" y="180">Select expert</text><text id="flow-lora-label" x="213" y="237">LoRA</text><text x="100" y="323">Action chunk</text></g>
               <g id="flow-vlm" class="flow-node"><rect x="28" y="98" width="144" height="42" rx="8"/><text x="100" y="124">Frozen VLM</text></g>
               <g id="flow-router" class="flow-node"><rect x="246" y="98" width="161" height="42" rx="8"/><text x="326" y="124">Router</text></g>
-              <g id="flow-pool" class="flow-node"><rect x="246" y="227" width="161" height="42" rx="8"/><text x="326" y="253">Growing expert pool</text></g>
+              <g id="flow-pool" class="flow-node"><rect x="246" y="227" width="161" height="65" rx="8"/><text x="326" y="250">Growing expert pool</text><g id="pool-members"></g></g>
               <g id="flow-action" class="flow-node"><rect x="17" y="227" width="166" height="42" rx="8"/><text x="100" y="253">Frozen action module</text></g>
             </svg>
-            <div id="expert-list"></div>
           </div>
           <div><h3>Routing embedding space</h3>
-            <svg id="kernel-space" viewBox="0 0 400 250" role="img" aria-label="Illustrative routing embeddings and expert Gaussian contours"></svg>
-            <p class="note">Dots show the current embeddings. The diamond marks their mean. Each contour shows one expert’s Gaussian kernel in this illustrative 2D space.</p>
-            <strong id="route-step"></strong><p id="route-detail"></p>
+            <svg id="kernel-space" viewBox="-8 -20 424 290" role="img" aria-label="Illustrative routing embeddings and expert Gaussian contours"></svg>
+            <p class="note">Dots show the current embeddings. The diamond marks their mean. Contours follow each expert’s illustrative 2D embedding cloud. The router scores embeddings using coordinate-wise variances.</p>
+            <div class="route-caption"><strong id="route-step"></strong><p id="route-detail"></p></div>
           </div>
         </div>
       </section>
@@ -262,9 +270,9 @@
   year    = {2026}
 }</pre
         >
-        <a href="https://arxiv.org/abs/2612.01467">Read on arXiv ↗</a>
+        <a href="https://arxiv.org/abs/2612.01467" target="_blank" rel="noopener">Read on arXiv ↗</a>
         &nbsp;·&nbsp;
-        <a href="https://github.com/bigmbigk/ponix">Code ↗</a>
+        <a href="https://github.com/bigmbigk/ponix" target="_blank" rel="noopener">Code ↗</a>
       </section>
     </main>
     <div id="status" role="status"></div>

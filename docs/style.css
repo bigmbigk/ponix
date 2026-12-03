@@ -63,15 +63,6 @@ nav a:hover {
   letter-spacing: 0.04em;
   font-size: 18px;
 }
-.brand svg {
-  width: 35px;
-  fill: var(--accent);
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-.brand path {
-  fill: none;
-}
 [id] {
   scroll-margin-top: 84px;
 }
@@ -95,8 +86,8 @@ figure {
 }
 h1,
 h2 {
-  font-family: Georgia, serif;
-  font-weight: 400;
+  font-family: system-ui, sans-serif;
+  font-weight: 650;
   letter-spacing: -0.035em;
   line-height: 1.12;
   text-wrap: balance;
@@ -394,8 +385,7 @@ pre {
     font-size: 13px;
   }
   .brand {
-    font-size: 0;
-    gap: 0;
+    font-size: 15px;
   }
   .pill {
     padding: 11px 13px;
@@ -412,9 +402,6 @@ pre {
   nav {
     gap: 8px;
     font-size: 12px;
-  }
-  .brand svg {
-    width: 25px;
   }
   .pill {
     padding: 10px;
@@ -597,7 +584,7 @@ aside {
     padding: 4px;
   }
 }
-#collections {
+#collections, #method-collections {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -633,13 +620,14 @@ aside {
   place-items: center;
 }
 
-#collection-scroller {
+.collection-scroller {
+  padding-inline: 6px;
   overflow-x: auto;
 }
 .collection-track {
   min-width: 1020px;
 }
-#relationships {
+.collection-relationships {
   position: relative;
   height: 105px;
   margin: 0 -6px;
@@ -709,8 +697,16 @@ aside {
   padding: 1.25rem 0;
 }
 .method-board h3 { margin: 0; }
-.method-toolbar, #batch-track, #expert-list { display: flex; align-items: center; gap: .5rem; }
-.method-toolbar { justify-content: space-between; }
+#batch-track { display: flex; align-items: center; gap: .5rem; }
+.method-controls { margin-top: .65rem; }
+.method-controls button[aria-label] {
+  inline-size: 2.5rem;
+  block-size: 2.25rem;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+#method-auto[aria-pressed="true"] { background: var(--accent); color: white; }
 #batch-track { margin: .6rem 0; }
 #batch-track span { flex: 1; height: 5px; border-radius: 4px; background: var(--line); }
 #batch-track .fed { background: var(--accent); }
@@ -719,11 +715,13 @@ aside {
 .flow-links path { fill: none; stroke: var(--muted); stroke-width: 2; marker-end: url(#flow-arrow); }
 .method-flow text { text-anchor: middle; fill: var(--ink); font-size: 13px; }
 .flow-node rect { fill: white; stroke: var(--line); }
+.flow-links path.active { stroke: var(--accent); marker-end: url(#flow-arrow-active); }
+.flow-label text.active, #flow-vlm.active text { fill: var(--accent); font-weight: 700; }
 .flow-node text { font-weight: 700; }
 .flow-node.active rect { fill: #f9e9ef; stroke: var(--accent); stroke-width: 2; }
 #kernel-space { background: var(--tint); border-radius: 10px; margin-top: .7rem; }
-#expert-list span { border-bottom: 3px solid var(--expert); padding: .15rem .45rem; }
-#expert-list .selected { font-weight: bold; background: var(--tint); }
+.route-caption { block-size: 8lh; overflow-y: auto; }
+@media (min-width: 1050px) { .route-caption { block-size: 5lh; } }
 #route-step { color: var(--accent); }
-#route-detail { margin: .25rem 0; min-height: 3.2em; }
+#route-detail { margin: .25rem 0; }
 @media (max-width: 700px) { .method-board { grid-template-columns: 1fr; gap: 1rem; } }

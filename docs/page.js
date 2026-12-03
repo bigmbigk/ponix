@@ -133,12 +133,15 @@ function renderSetup() {
     [2, 6, 66, "Same instruction · different tasks", "#000"],
     [3, 5, 38, "Repeated instruction · same task", colors.orange],
   ];
-  $("relationships").innerHTML = relations
+  const connectors = relations
     .map(
       ([start, end, top, description, color]) =>
         `<div class="connector" data-pair="${start}-${end}" style="left:${((start - 0.5) / 6) * 100}%;width:${((end - start) / 6) * 100}%;top:${top + 16}px;--stroke:${color}"><span>C${start} ↔ C${end} · ${description}</span></div>`,
     )
     .join("");
+  document.querySelectorAll(".collection-relationships").forEach(row => {
+    row.innerHTML = connectors;
+  });
   $("collections").innerHTML = robot
     .map(
       (key, i) =>
