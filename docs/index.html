@@ -4,13 +4,35 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>
-      PONIX: Pseudo-Task-Free Continual Adaptation of Vision-Language-Action
-      Models
+      PONIX: Pseudo-Task-Free Continual Adaptation of Vision-Language-Action Models
     </title>
-    <meta
-      name="description"
-      content="Explore how PONIX learns and revisits robot tasks without task IDs. Interactive results on a real robot, LIBERO and Meta-World."
-    />
+    <meta name="description" content="PONIX routes inputs to experts using pretrained VLA features and online statistics, without stored exemplars, task IDs, or task-boundary signals." />
+    <link rel="icon" type="image/png" sizes="64x64" href="media/favicon.png" />
+    <link rel="canonical" href="https://bigmbigk.github.io/ponix/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bigmbigk.github.io/ponix/" />
+    <meta property="og:title" content="PONIX: Pseudo-Task-Free Continual Adaptation of Vision-Language-Action Models" />
+    <meta property="og:description" content="PONIX (Pseudo-task-free ONline Inferred eXperts) is a simple, exemplar-free method that routes inputs using a pretrained VLA’s multimodal representations and online statistics. Variance-aware similarity selects an expert. PONIX adds a new expert only when every input in a task-homogeneous batch would increase the selected expert’s spread. It requires neither task identities nor task-boundary signals." />
+    <meta property="og:image" content="https://bigmbigk.github.io/ponix/media/ponix-preview.png" />
+    <meta property="og:image:alt" content="PONIX mascot with outstretched wings" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="citation_title" content="PONIX: Pseudo-Task-Free Continual Adaptation of Vision-Language-Action Models" />
+    <meta name="citation_author" content="Minseok Kim" />
+    <meta name="citation_author" content="Sangdon Park" />
+    <meta name="citation_arxiv_id" content="2612.01467" />
+    <script>
+      if (location.origin === "https://bigmbigk.github.io" && location.pathname.startsWith("/ponix/")) {
+        const measurementId = "G-FWZMWRKP8S";
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { window.dataLayer.push(arguments); }
+        gtag("js", new Date());
+        gtag("config", measurementId);
+        const tag = document.createElement("script");
+        tag.async = true;
+        tag.src = "https://www.googletagmanager.com/gtag/js?id=" + measurementId;
+        document.head.append(tag);
+      }
+    </script>
     <link rel="stylesheet" href="style.css" />
     <script defer src="data.js"></script>
     <script defer src="page.js"></script>
