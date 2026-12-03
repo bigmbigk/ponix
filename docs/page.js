@@ -56,6 +56,11 @@ async function copy(value) {
     prompt("Copy this text", value);
   }
 }
+for (const author of document.querySelectorAll(".authors a")) {
+  author.addEventListener("click", () => {
+    window.gtag?.("event", "author_clicked", { author_name: author.textContent.trim() });
+  });
+}
 $("copy").onclick = () => copy($("bib").textContent);
 const robot = ["pen", "tape1", "orange", "pen", "orange", "tape2"];
 const instructions = tables[12].slice(1).map((r) => r[3]);
