@@ -196,13 +196,19 @@ let mode,
   order,
   grid,
   shown;
+function trackResult(event, params = {}) {
+  window.gtag?.("event", event, { results_view: label(mode), backbone: model, suite, ...params });
+}
 function filter(title, items, value, change, container = "filters") {
   const l = document.createElement("label"),
     s = document.createElement("select");
   l.append(title, s);
   items.forEach((k) => s.add(new Option(label(k), k)));
   s.value = items.includes(value) ? value : items[0];
-  s.onchange = () => change(s.value);
+  s.onchange = () => {
+    change(s.value);
+    trackResult("results_filter_changed", { filter_name: title, filter_value: s.value });
+  };
   $(container).append(l);
   return s.value;
 }
@@ -213,7 +219,10 @@ function init(v = {}) {
   mode = modes.includes(v.mode) ? v.mode : modes[0];
   real = mode === "real";
   split = mode === "p-split";
-  buttons("modes", modes, mode, (m) => init({ mode: m }));
+  buttons("modes", modes, mode, m => {
+    init({ mode: m });
+    trackResult("results_view_selected");
+  });
   $("baseline-access").hidden = real;
   $("tail-access").textContent = split
     ? "Uses each distinct instruction as a task ID to select its adapter."
@@ -374,6 +383,7 @@ function selectTask(e) {
   if (!b) return;
   const t = +b.dataset.task;
   focus = focus === t ? -1 : t;
+  trackResult("results_task_selected", { task_number: t + 1, action: focus < 0 ? "clear" : "focus", source_panel: e.currentTarget.id });
   render();
   e.currentTarget
     .querySelector('[data-task="' + t + '"]')
@@ -382,7 +392,7 @@ function selectTask(e) {
 $("detail").onclick = selectTask;
 $("matrix").onclick = (e) => {
   const b = e.target.closest("[data-stage]");
-  if (b) show((pin = +b.dataset.stage));
+  if (b) pinStage(+b.dataset.stage, "heatmap");
   else selectTask(e);
 };
 $("matrix").onpointerover = (e) => {
@@ -557,7 +567,20 @@ $("chart").onpointerleave = () => {
   tip.hidden = true;
   show(pin);
 };
-$("chart").onclick = (e) => show((pin = chartStage(e)));
+function pinStage(i, source) {
+  show((pin = i));
+  trackResult("results_stage_pinned", { stage_number: i + 1, source_panel: source });
+}
+$("chart").onclick = e => pinStage(chartStage(e), "chart");
+for (const summary of document.querySelectorAll("#results details > summary")) {
+  summary.addEventListener("click", () => trackResult("results_panel_toggled", {
+    source_panel: summary.parentElement.id === "train" ? "training" : "heatmap",
+    action: summary.parentElement.open ? "close" : "open"
+  }));
+}
+$("interval").onchange = e => trackResult("results_interval_selected", {
+  interval_number: Number(e.target.value) + 1
+});
 function show(i) {
   if (shown === i) return;
   shown = i;

@@ -24,7 +24,7 @@
       if (location.origin === "https://bigmbigk.github.io" && location.pathname.startsWith("/ponix/")) {
         const measurementId = "G-FWZMWRKP8S";
         window.dataLayer = window.dataLayer || [];
-        function gtag() { window.dataLayer.push(arguments); }
+        window.gtag = function () { window.dataLayer.push(arguments); };
         gtag("js", new Date());
         gtag("config", measurementId);
         const tag = document.createElement("script");
@@ -55,8 +55,8 @@
             Vision-Language-Action Models
           </h1>
           <div class="authors">
-            <a href="https://bigmbigk.github.io/">Minseok Kim</a><sup>1</sup> and 
-            <a href="https://sangdon.github.io/">Sangdon Park</a><sup>1,2</sup>
+            <a href="https://bigmbigk.github.io/" target="_blank" rel="noopener">Minseok Kim</a><sup>1</sup> and 
+            <a href="https://sangdon.github.io/" target="_blank" rel="noopener">Sangdon Park</a><sup>1,2</sup>
           </div>
           <div>POSTECH</div>
           <div class="departments">

@@ -19,7 +19,10 @@
     const button = document.createElement("button");
     button.textContent = `C${i + 1} · ${taskId}`;
     button.title = instructions[i];
-    button.onclick = () => start(i);
+    button.onclick = () => {
+      start(i);
+      window.gtag?.("event", "method_collection_selected", { collection_id: `C${i+1}`, task_id: taskId });
+    };
     $("method-collections").append(button);
     return button;
   });
@@ -159,15 +162,21 @@
     $("method-auto").setAttribute("aria-pressed", value);
     schedule();
   }
-  $("method-auto").onclick = () => setAuto(!automatic);
-  $("method-step").onclick = () => { setAuto(false); advance(); };
+  function trackPlayback(action) {
+    window.gtag?.("event", "method_playback_control", {
+      action, collection_id: `C${collection+1}`, batch_number: batch
+    });
+  }
+  $("method-auto").onclick = () => { trackPlayback(automatic ? "pause" : "play"); setAuto(!automatic); };
+  $("method-step").onclick = () => { trackPlayback("step"); setAuto(false); advance(); };
   $("method-next").onclick = () => {
+    trackPlayback("next_batch");
     setAuto(false);
     if (phase === 3) advance();
     while (running && phase < 3) advance();
     if (running && batch === length) advance();
   };
-  $("method-reset").onclick = () => { experts = []; setAuto(true); start(0); };
+  $("method-reset").onclick = () => { trackPlayback("reset"); experts = []; setAuto(true); start(0); };
   start(0);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
