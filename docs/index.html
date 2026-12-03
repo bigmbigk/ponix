@@ -1,19 +1,272 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PONIX: Pseudo-Task-Free Continual Adaptation of Vision-Language-Action Models</title>
-  <style>
-    body { max-width: 48rem; margin: 12vh auto; padding: 0 1.5rem; color: #20242b; }
-    h1 { font: bold clamp(2rem, 5vw, 3rem)/1.15 Georgia, serif; text-wrap: balance; }
-    p { font: 1.125rem/1.5 system-ui, sans-serif; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>PONIX: Pseudo-Task-Free Continual Adaptation of Vision-Language-Action Models</h1>
-    <p>This project page is a work in progress.</p>
-  </main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>
+      PONIX: Pseudo-Task-Free Continual Adaptation of Vision-Language-Action
+      Models
+    </title>
+    <meta
+      name="description"
+      content="Explore how PONIX learns and revisits robot tasks without task IDs. Interactive results on a real robot, LIBERO and Meta-World."
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="data.js"></script>
+    <script defer src="page.js"></script>
+    <script defer src="method.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="#top"
+          ><svg viewBox="0 0 40 32" aria-hidden="true">
+            <path d="M4 16H15L28 5H36M15 16L28 27H36M15 16H36" />
+            <circle cx="4" cy="16" r="3" />
+            <circle cx="36" cy="5" r="3" />
+            <circle cx="36" cy="16" r="3" />
+            <circle cx="36" cy="27" r="3" /></svg
+          >PONIX</a
+        ><a href="#setup">Setup</a><a href="#method">Method</a
+        ><a href="#results">Results</a><a href="#appendix">Appendix</a
+        ><a href="#cite">Cite</a>
+      </nav>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <div>
+          <h1>
+            PONIX: Pseudo-Task-Free Continual Adaptation of
+            Vision-Language-Action Models
+          </h1>
+          <div class="authors">
+            <a href="https://bigmbigk.github.io/">Minseok Kim</a><sup>1</sup> and 
+            <a href="https://sangdon.github.io/">Sangdon Park</a><sup>1,2</sup>
+          </div>
+          <div>POSTECH</div>
+          <div class="departments">
+            ¹ Computer Science and Engineering &nbsp; · &nbsp; ² Graduate School
+            of Artificial Intelligence
+          </div>
+          <div class="row">
+            <a class="pill" href="https://arxiv.org/abs/2612.01467">arXiv ↗</a>
+            <a class="pill" href="https://github.com/bigmbigk/ponix">Code ↗</a>
+          </div>
+        </div>
+      </section>
+      <noscript
+        >Enable JavaScript for the interactive results and
+        demonstrations.</noscript
+      >
+      <section id="setup">
+        <div class="kicker">01 / The setup</div>
+        <h2>From demonstration collections to a learner’s stream</h2>
+        <p class="note">We explain the motivation for PTFCL and introduce the assumptions behind the setup.</p>
+        <p class="lead">
+          Many continual robot learning methods rely on a task ID or a signal
+          marking the transition to a new task. Providing those annotations
+          consistently is difficult as the number of tasks grows or
+          demonstrations come from independently collected streams.
+        </p>
+        <p class="lead">
+          Existing work on robot data annotation provides descriptions of what
+          happens in a demonstration. Assigning consistent task IDs across
+          collections also requires deciding when two demonstrations
+          count as the same task.
+        </p>
+        <p class="lead">
+          Let’s follow a set of robot demonstrations from collection to training.
+        </p>
+        <div class="box" id="demos">
+          <div id="stream">
+            <div class="row spread">
+              <h3 class="view-heading">Collector view</h3>
+              <button id="motion"></button>
+            </div>
+            <p class="lead">
+              Collectors usually gather demonstrations for one task at a time.
+            </p>
+            <p class="note">
+              C1–C6 label collections in chronological order. T1–T4 identify the
+              four underlying tasks.
+            </p>
+            <div
+              id="collection-scroller"
+              role="region"
+              aria-label="Collections in chronological order"
+              tabindex="0"
+            >
+              <div class="collection-track">
+                <div
+                  id="relationships"
+                  aria-label="Collection relationships"
+                ></div>
+                <div id="collections"></div>
+              </div>
+            </div>
+            <p class="lead">
+              Now follow these demonstrations into training. <strong>Each mini-batch draws
+              from one collection, so its examples share a task.</strong> A collection
+              supplies several batches in succession, so that <strong>task persists
+              across neighboring batches.</strong>
+            </p>
+            <div class="row spread">
+              <h3 class="view-heading">Learner view</h3>
+              <button id="oracle" aria-pressed="false" aria-controls="batches">
+                Oracle view
+              </button>
+            </div>
+            <p class="lead" id="visibility" aria-live="polite">
+              The learner receives observations, instructions and demonstrated actions. Only the oracle view reveals the task labels.
+            </p>
+            <p class="note">
+              Each box is one mini-batch and each dot is one example. Select a
+              batch to see its instruction and a representative demo. The
+              sequence is illustrative.
+            </p>
+            <div class="batchrow anonymous" id="batches"></div>
+            <div id="sample"></div>
+          </div>
+        </div>
+        <h3 class="view-heading">What makes the setup pseudo-task-free?</h3>
+        <p class="lead">
+          The learner receives the demonstration stream without task identities
+          or task-boundary signals. PTFCL assumes
+          <strong>within-batch task homogeneity</strong> because every example
+          in a mini-batch comes from one task, and
+          <strong>temporal consistency</strong> because each collection supplies
+          several consecutive mini-batches before the stream moves on.
+          The collection process shown above motivates both assumptions.
+        </p>
+      </section>
+      <section id="method">
+        <div class="kicker">02 / The method</div>
+        <h2>PONIX</h2>
+        <p class="lead">Click a collection to feed its mini-batches through PONIX. After the last batch, choose another collection to see which expert the router selects.</p>
+        <div id="method-collections" class="row" aria-label="Real-robot collections"></div>
+        <div class="method-board">
+          <div>
+            <div class="method-toolbar"><b id="method-batch"></b><button id="method-reset">Reset</button></div>
+            <div id="batch-track" aria-hidden="true"></div>
+            <svg class="method-flow" viewBox="0 0 420 320" role="img" aria-label="The frozen VLM feeds action conditioning features to the frozen action module and embeddings to the router. The router selects an expert whose LoRA attaches to the action module.">
+              <defs><marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10" fill="#647184"/></marker></defs>
+              <rect class="vla-frame" x="5" y="24" width="191" height="283" rx="12"/>
+              <g class="flow-links"><path d="M100 62v36"/><path d="M100 140v87"/><path d="M170 119h72"/><path d="M326 140v87"/><path d="M247 248h-63"/><path d="M100 269v18"/></g>
+              <g class="flow-label"><text x="100" y="54">Mini-batch Bₜ</text><text x="26" y="19">VLA</text><text x="100" y="175">Action conditioning</text><text x="100" y="193">features</text><text x="210" y="109">Zₜ</text><text x="328" y="180">Select expert</text><text x="213" y="237">LoRA</text><text x="100" y="302">Action chunk</text></g>
+              <g id="flow-vlm" class="flow-node"><rect x="28" y="98" width="144" height="42" rx="8"/><text x="100" y="124">Frozen VLM</text></g>
+              <g id="flow-router" class="flow-node"><rect x="246" y="98" width="161" height="42" rx="8"/><text x="326" y="124">Router</text></g>
+              <g id="flow-pool" class="flow-node"><rect x="246" y="227" width="161" height="42" rx="8"/><text x="326" y="253">Growing expert pool</text></g>
+              <g id="flow-action" class="flow-node"><rect x="17" y="227" width="166" height="42" rx="8"/><text x="100" y="253">Frozen action module</text></g>
+            </svg>
+            <div id="expert-list"></div>
+          </div>
+          <div><h3>Routing embedding space</h3>
+            <svg id="kernel-space" viewBox="0 0 400 250" role="img" aria-label="Illustrative routing embeddings and expert Gaussian contours"></svg>
+            <p class="note">Dots show the current embeddings. The diamond marks their mean. Each contour shows one expert’s Gaussian kernel in this illustrative 2D space.</p>
+            <strong id="route-step"></strong><p id="route-detail"></p>
+          </div>
+        </div>
+      </section>
+      <section id="results">
+        <div class="kicker">03 / Results explorer</div>
+        <h2>What does the robot retain?</h2>
+        <div id="modes" class="row"></div>
+        <p id="finding" class="lead"></p>
+        <div class="box">
+          <div class="row" id="filters"></div>
+          <div class="row spread">
+            <h3>Success by training stage</h3>
+            <div class="row">
+              <button id="share">Copy view link</button
+              ><button id="export">Download CSV</button>
+            </div>
+          </div>
+          <p class="note">
+            Hover over a stage to preview all tasks. Click or tap to pin. Gray
+            cells (—) were not evaluated. Select a row label to follow one task,
+            then select it again to clear.
+          </p>
+          <div id="chart"></div>
+          <div id="legend" class="row"></div>
+          <details open>
+            <summary>Task × stage heatmap · success (%)</summary>
+            <div class="scroll" id="matrix"></div>
+          </details>
+          <h3 id="stage"></h3>
+          <div id="words"></div>
+          <p class="note" id="units"></p>
+          <div class="scroll" id="detail"></div>
+          <details id="train">
+            <summary>Training assignments and expert growth</summary>
+            <p class="note">
+              Each column is a logged training interval. Color shows the
+              fraction of batches routed to each expert. Hover or use the slider
+              for exact counts.
+            </p>
+            <canvas
+              id="history"
+              aria-label="Training assignments by interval"
+            ></canvas
+            ><input id="interval" type="range" aria-label="Training interval" />
+            <p id="histinfo"></p>
+            <button id="traincsv">Download training CSV</button>
+          </details>
+          <details id="physical">
+            <summary>Physical trial outcomes</summary>
+            <p>
+              All 420 outcomes are included. Success requires releasing the
+              object inside its target. The robot must also slide the box open
+              for the orange or open the lid for the tape roll. The clips above
+              illustrate the tasks.
+            </p>
+            <button id="trialcsv">Download all trials</button>
+            <div class="scroll" id="outcomes"></div>
+          </details>
+        </div>
+      </section>
+      <section id="appendix">
+        <div class="kicker">04 / Paper index</div>
+        <h2>Figures, tables &amp; protocols</h2>
+        <p>
+          SR averages success immediately after each task’s last visit. Final SR
+          evaluates all tasks at the last checkpoint. NBT measures later loss
+          relative to acquisition. AUC averages performance over time, weighting
+          tasks equally. FWT averages acquisition across all visits. In routing
+          ablations, a conflict score of 1 represents one full task’s worth of
+          conflicting assignments.
+        </p>
+        <div class="box">
+          <div class="row">
+            <label
+              >Find a result<input
+                type="search"
+                id="search"
+                placeholder="e.g. latency, Table 11" /></label
+            ><label class="grow"
+              >Paper reference<select id="paper"></select
+            ></label>
+          </div>
+          <div id="reference"></div>
+        </div>
+      </section>
+      <section id="cite">
+        <div class="row spread">
+          <h2>Citation</h2>
+          <button id="copy">Copy BibTeX</button>
+        </div>
+        <pre id="bib">
+@article{kim2026ponix,
+  title   = {{PONIX}: Pseudo-Task-Free Continual Adaptation of Vision-Language-Action Models},
+  author  = {Kim, Minseok and Park, Sangdon},
+  journal = {arXiv preprint arXiv:2612.01467},
+  year    = {2026}
+}</pre
+        >
+        <a href="https://arxiv.org/abs/2612.01467">Read on arXiv ↗</a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/bigmbigk/ponix">Code ↗</a>
+      </section>
+    </main>
+    <div id="status" role="status"></div>
+  </body>
 </html>
